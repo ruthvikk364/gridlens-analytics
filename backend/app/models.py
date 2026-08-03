@@ -7,6 +7,27 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, relationship
 
 
+class DetectionMethod(str, enum.Enum):
+    RULE = "RULE"
+    STATISTICAL = "STATISTICAL"
+    ML = "ML"
+
+
+class AnomalyType(str, enum.Enum):
+    SUDDEN_DROP = "SUDDEN_DROP"
+    ZERO_LOAD = "ZERO_LOAD"
+    REVERSE_FLOW = "REVERSE_FLOW"
+    PEER_OUTLIER = "PEER_OUTLIER"
+    PATTERN = "PATTERN"
+
+
+class FlagStatus(str, enum.Enum):
+    NEW = "NEW"
+    INVESTIGATING = "INVESTIGATING"
+    CONFIRMED = "CONFIRMED"
+    FALSE_POSITIVE = "FALSE_POSITIVE"
+
+
 class Base(DeclarativeBase):
     pass
 
@@ -117,3 +138,19 @@ class DataQualityLog(Base):
     issue_type = Column(Enum(IssueType), nullable=False)
     records_affected = Column(Integer, default=0)
     action_taken = Column(Enum(ActionTaken), nullable=False)
+
+
+class TheftFlag(Base):
+    __tablename__ = "theft_flags"
+    flag_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    meter_id = Column(UUID(as_uuid=True), ForeignKey("meters.meter_id"), nullable=False)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.tenant_id"), nullable=False)
+    detected_at = Column(DateTime, default=datetime.utcnow)
+    detection_method = Column(Enum(DetectionMethod), nullable=False)
+    anomaly_type = Column(Enum(AnomalyType), nullable=False)
+    confidence_score = Column(Integer, nullable=False)  # 0-100
+    estimated_loss_kwh = Column(Float, default=0.0)
+    estimated_loss_inr = Column(Float, default=0.0)
+    status = Column(Enum(FlagStatus), default=FlagStatus.NEW)
+    resolved_at = Column(DateTime, nullable=True)
+    evidence = Column(JSONB, default={})  # Store evidence data for investigation UI
