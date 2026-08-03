@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
   Gauge,
@@ -10,19 +11,41 @@ import {
   ShieldCheck,
   Upload,
   Zap,
+  Shield,
+  ClipboardList,
 } from "lucide-react";
-
-const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/meters", label: "Meters", icon: Gauge },
-  { href: "/feeders", label: "Feeders", icon: GitBranch },
-  { href: "/losses", label: "Losses", icon: TrendingDown },
-  { href: "/quality", label: "Data Quality", icon: ShieldCheck },
-  { href: "/ingest", label: "Upload Data", icon: Upload },
-];
+import { fetchAPI } from "@/lib/api";
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const [newFlagsCount, setNewFlagsCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetchAPI("/theft/stats")
+      .then((data) => {
+        if (data?.new != null) setNewFlagsCount(data.new);
+      })
+      .catch(() => {
+        // silently ignore if theft API not ready
+      });
+  }, []);
+
+  const navItems = [
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/meters", label: "Meters", icon: Gauge },
+    { href: "/feeders", label: "Feeders", icon: GitBranch },
+    { href: "/losses", label: "Losses", icon: TrendingDown },
+    { href: "/quality", label: "Data Quality", icon: ShieldCheck },
+    {
+      href: "/theft",
+      label: "Theft Detection",
+      icon: Shield,
+      badge: newFlagsCount != null && newFlagsCount > 0 ? newFlagsCount : null,
+      badgeColor: "bg-red-500",
+    },
+    { href: "/inspection", label: "Inspection Queue", icon: ClipboardList },
+    { href: "/ingest", label: "Upload Data", icon: Upload },
+  ];
 
   return (
     <aside className="w-64 bg-slate-900 text-slate-100 flex flex-col min-h-screen shrink-0">
@@ -41,7 +64,7 @@ export default function Sidebar() {
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-1">
-        {navItems.map(({ href, label, icon: Icon }) => {
+        {navItems.map(({ href, label, icon: Icon, badge, badgeColor }) => {
           const active =
             pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
           return (
@@ -55,7 +78,14 @@ export default function Sidebar() {
               }`}
             >
               <Icon size={18} />
-              {label}
+              <span className="flex-1">{label}</span>
+              {badge != null && (
+                <span
+                  className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-bold text-white ${badgeColor ?? "bg-red-500"}`}
+                >
+                  {badge}
+                </span>
+              )}
             </Link>
           );
         })}

@@ -13,7 +13,9 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
-import { TrendingDown, Zap, Activity } from "lucide-react";
+import { TrendingDown, Zap, Activity, ChevronDown, ChevronRight } from "lucide-react";
+
+// ─── Types ────────────────────────────────────────────────────────────────────
 
 interface LossSummary {
   energy_input_kwh: number;
@@ -29,13 +31,24 @@ interface TrendPoint {
   [key: string]: unknown;
 }
 
-interface HeatmapRow {
-  transformer_id: string;
-  name?: string;
+interface DTRow {
+  dt_id: string;
+  dt_name: string;
   lat?: number;
   lng?: number;
+  loss_kwh: number;
   loss_pct: number;
-  [key: string]: unknown;
+  contribution_pct: number;
+}
+
+interface FeederRow {
+  feeder_id: string;
+  feeder_name: string;
+  circle?: string;
+  energy_input_kwh: number;
+  loss_kwh: number;
+  loss_pct: number;
+  dts: DTRow[];
 }
 
 type Interval = "daily" | "weekly" | "monthly";
@@ -50,17 +63,124 @@ const DATE_RANGES = {
 
 type DateRangeKey = keyof typeof DATE_RANGES;
 
-function lossColor(pct: number) {
-  if (pct < 10) return "bg-green-100 text-green-800";
-  if (pct < 20) return "bg-amber-100 text-amber-800";
-  return "bg-red-100 text-red-800";
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function lossPctColor(pct: number) {
+  if (pct < 10) return { bar: "#22c55e", bg: "bg-green-500", badge: "bg-green-100 text-green-800" };
+  if (pct < 20) return { bar: "#f59e0b", bg: "bg-amber-500", badge: "bg-amber-100 text-amber-800" };
+  return { bar: "#ef4444", bg: "bg-red-500", badge: "bg-red-100 text-red-800" };
 }
+
+// ─── Loss Bar ─────────────────────────────────────────────────────────────────
+
+function LossBar({ pct, maxPct = 100 }: { pct: number; maxPct?: number }) {
+  const c = lossPctColor(pct);
+  const width = Math.min(100, (pct / maxPct) * 100);
+  return (
+    <div className="flex items-center gap-2 min-w-0">
+      <div className="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden min-w-[80px]">
+        <div
+          className={`h-full rounded-full transition-all duration-500 ${c.bg}`}
+          style={{ width: `${width}%` }}
+        />
+      </div>
+      <span className={`text-xs font-bold px-2 py-0.5 rounded-full shrink-0 ${c.badge}`}>
+        {pct.toFixed(1)}%
+      </span>
+    </div>
+  );
+}
+
+// ─── Feeder Row ───────────────────────────────────────────────────────────────
+
+function FeederRow({ feeder, maxPct }: { feeder: FeederRow; maxPct: number }) {
+  const [expanded, setExpanded] = useState(true);
+  const sortedDTs = [...feeder.dts].sort((a, b) => b.loss_pct - a.loss_pct);
+
+  return (
+    <>
+      <tr
+        className="border-b border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer transition-colors"
+        onClick={() => setExpanded((e) => !e)}
+      >
+        <td className="px-4 py-3">
+          <div className="flex items-center gap-2">
+            {expanded ? (
+              <ChevronDown size={14} className="text-slate-500 shrink-0" />
+            ) : (
+              <ChevronRight size={14} className="text-slate-500 shrink-0" />
+            )}
+            <div>
+              <p className="font-semibold text-slate-800 text-sm">{feeder.feeder_name}</p>
+              {feeder.circle && (
+                <p className="text-xs text-slate-400">{feeder.circle}</p>
+              )}
+            </div>
+          </div>
+        </td>
+        <td className="px-4 py-3 min-w-[200px]">
+          <LossBar pct={feeder.loss_pct} maxPct={maxPct} />
+        </td>
+        <td className="px-4 py-3 text-sm font-semibold text-slate-700 text-right">
+          {feeder.loss_kwh.toLocaleString("en-IN")} kWh
+        </td>
+        <td className="px-4 py-3 text-xs text-slate-400 text-right">
+          {feeder.dts.length} DT{feeder.dts.length !== 1 ? "s" : ""}
+        </td>
+      </tr>
+      {expanded &&
+        sortedDTs.map((dt, idx) => {
+          const c = lossPctColor(dt.loss_pct);
+          const isWorst = idx === 0;
+          return (
+            <tr
+              key={dt.dt_id}
+              className={`border-b border-slate-100 transition-colors ${
+                isWorst ? "bg-red-50 hover:bg-red-100" : "bg-white hover:bg-slate-50"
+              }`}
+            >
+              <td className="px-4 py-2.5 pl-10">
+                <div className="flex items-center gap-2">
+                  <span className="text-slate-300 text-xs">├─</span>
+                  <div>
+                    <p className="text-sm font-medium text-slate-700">
+                      {dt.dt_name}
+                      {isWorst && (
+                        <span className="ml-2 text-xs font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded">
+                          WORST
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-xs text-slate-400 font-mono">{dt.dt_id}</p>
+                  </div>
+                </div>
+              </td>
+              <td className="px-4 py-2.5 min-w-[200px]">
+                <LossBar pct={dt.loss_pct} maxPct={maxPct} />
+              </td>
+              <td className="px-4 py-2.5 text-sm text-slate-600 text-right">
+                {dt.loss_kwh.toLocaleString("en-IN")} kWh
+              </td>
+              <td className="px-4 py-2.5 text-right">
+                <span className={`text-xs px-2 py-0.5 rounded-full ${c.badge}`}>
+                  {dt.contribution_pct.toFixed(1)}% of feeder
+                </span>
+              </td>
+            </tr>
+          );
+        })}
+    </>
+  );
+}
+
+// ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function LossesPage() {
   const [summary, setSummary] = useState<LossSummary | null>(null);
   const [trend, setTrend] = useState<TrendPoint[]>([]);
-  const [heatmap, setHeatmap] = useState<HeatmapRow[]>([]);
+  const [feeders, setFeeders] = useState<FeederRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [localizeLoading, setLocalizeLoading] = useState(true);
   const [interval, setInterval] = useState<Interval>("daily");
   const [dateRange, setDateRange] = useState<DateRangeKey>("2024");
 
@@ -71,29 +191,40 @@ export default function LossesPage() {
     Promise.allSettled([
       fetchAPI("/losses/summary", { start, end }),
       fetchAPI("/losses/trend", { start, end, interval }),
-      fetchAPI("/losses/heatmap", { start, end }),
     ])
-      .then(([sRes, tRes, hRes]) => {
+      .then(([sRes, tRes]) => {
         if (sRes.status === "fulfilled") setSummary(sRes.value);
         if (tRes.status === "fulfilled")
           setTrend(Array.isArray(tRes.value) ? tRes.value : tRes.value?.data ?? []);
-        if (hRes.status === "fulfilled")
-          setHeatmap(
-            Array.isArray(hRes.value) ? hRes.value : hRes.value?.data ?? []
-          );
       })
       .finally(() => setLoading(false));
   }, [start, end, interval]);
 
-  const sortedHeatmap = [...heatmap].sort((a, b) => b.loss_pct - a.loss_pct);
+  useEffect(() => {
+    setLocalizeLoading(true);
+    fetchAPI("/losses/localize", { start, end })
+      .then((data) => {
+        const rows = Array.isArray(data) ? data : data?.feeders ?? [];
+        setFeeders(rows);
+      })
+      .catch(() => setFeeders([]))
+      .finally(() => setLocalizeLoading(false));
+  }, [start, end]);
+
+  // Max loss pct across all feeders + DTs for scaling bars
+  const maxPct = Math.max(
+    ...feeders.map((f) => f.loss_pct),
+    ...feeders.flatMap((f) => f.dts.map((d) => d.loss_pct)),
+    1
+  );
 
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Loss Analytics</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Loss Intelligence</h1>
           <p className="text-sm text-slate-500 mt-1">
-            AT&C loss tracking across your distribution network
+            AT&amp;C loss tracking and feeder-level localization
           </p>
         </div>
         <div className="flex gap-2">
@@ -171,12 +302,57 @@ export default function LossesPage() {
         />
       </div>
 
+      {/* Loss Localization */}
+      <div className="space-y-3">
+        <div>
+          <h2 className="text-base font-semibold text-slate-800">Loss Localization</h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Feeder → DT hierarchy sorted by loss severity. Green &lt;10%, Amber 10–20%, Red &gt;20%.
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50">
+                <th className="px-4 py-3 text-left font-semibold text-slate-600">Feeder / DT</th>
+                <th className="px-4 py-3 text-left font-semibold text-slate-600 min-w-[220px]">
+                  Loss %
+                </th>
+                <th className="px-4 py-3 text-right font-semibold text-slate-600">Loss (kWh)</th>
+                <th className="px-4 py-3 text-right font-semibold text-slate-600">Contribution</th>
+              </tr>
+            </thead>
+            <tbody>
+              {localizeLoading ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <tr key={i} className="border-b border-slate-100">
+                    <td className="px-4 py-3" colSpan={4}>
+                      <div className="h-4 bg-slate-100 rounded animate-pulse" />
+                    </td>
+                  </tr>
+                ))
+              ) : feeders.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-10 text-center text-slate-400">
+                    No localization data available for this period.
+                  </td>
+                </tr>
+              ) : (
+                feeders
+                  .sort((a, b) => b.loss_pct - a.loss_pct)
+                  .map((feeder) => (
+                    <FeederRow key={feeder.feeder_id} feeder={feeder} maxPct={maxPct} />
+                  ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       {/* Trend Chart */}
       <div className="rounded-xl border border-slate-200 bg-white p-5">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-          <h2 className="text-base font-semibold text-slate-800">
-            Loss Trend
-          </h2>
+          <h2 className="text-base font-semibold text-slate-800">Loss Trend</h2>
           <div className="flex gap-1 rounded-lg border border-slate-200 p-0.5 bg-slate-50">
             {(["daily", "weekly", "monthly"] as Interval[]).map((iv) => (
               <button
@@ -251,84 +427,6 @@ export default function LossesPage() {
             </LineChart>
           </ResponsiveContainer>
         )}
-      </div>
-
-      {/* DT Heatmap Table */}
-      <div className="space-y-3">
-        <h2 className="text-base font-semibold text-slate-800">
-          Distribution Transformer Loss Heatmap
-        </h2>
-        <p className="text-xs text-slate-400">
-          Ranked by loss percentage — Green &lt;10%, Amber 10–20%, Red &gt;20%
-        </p>
-        <div className="rounded-xl border border-slate-200 bg-white overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50">
-                <th className="px-4 py-3 text-left font-semibold text-slate-600">
-                  Rank
-                </th>
-                <th className="px-4 py-3 text-left font-semibold text-slate-600">
-                  DT / Transformer
-                </th>
-                <th className="px-4 py-3 text-left font-semibold text-slate-600">
-                  Location
-                </th>
-                <th className="px-4 py-3 text-left font-semibold text-slate-600">
-                  Loss %
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
-                    Loading…
-                  </td>
-                </tr>
-              ) : sortedHeatmap.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
-                    No heatmap data available.
-                  </td>
-                </tr>
-              ) : (
-                sortedHeatmap.map((row, i) => (
-                  <tr
-                    key={row.transformer_id}
-                    className="border-b border-slate-100 hover:bg-slate-50 transition-colors"
-                  >
-                    <td className="px-4 py-3 text-slate-400 font-mono text-xs">
-                      #{i + 1}
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="font-medium text-slate-800">
-                        {row.name || row.transformer_id}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {row.transformer_id}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 text-slate-500 text-xs">
-                      {row.lat != null && row.lng != null
-                        ? `${row.lat.toFixed(4)}°N, ${row.lng.toFixed(4)}°E`
-                        : "—"}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-1 rounded-lg text-sm font-bold ${lossColor(
-                          row.loss_pct
-                        )}`}
-                      >
-                        {row.loss_pct.toFixed(2)}%
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
       </div>
     </div>
   );
