@@ -6,6 +6,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Feeder, Meter, MeterReading, MeterType, Transformer
 
 
+def _strip_tz(dt: datetime) -> datetime:
+    """Strip timezone info for TIMESTAMP WITHOUT TIME ZONE columns."""
+    if dt.tzinfo is not None:
+        return dt.replace(tzinfo=None)
+    return dt
+
+
 async def compute_energy_balance(
     session: AsyncSession,
     tenant_id: str,
@@ -21,6 +28,9 @@ async def compute_energy_balance(
     - technical_loss = energy_input - energy_consumed (simplified)
     - loss_pct = (technical_loss / energy_input) * 100 if energy_input > 0
     """
+    start = _strip_tz(start)
+    end = _strip_tz(end)
+
     if level == "FEEDER":
         meter_type = MeterType.FEEDER
         id_col = Meter.feeder_id
@@ -80,6 +90,9 @@ async def compute_atc_loss(
     AT&C Loss % = (Energy Input - Energy Consumed) / Energy Input * 100
     Simplified version without billing data.
     """
+    start = _strip_tz(start)
+    end = _strip_tz(end)
+
     base_filter = [
         MeterReading.tenant_id == tenant_id,
         MeterReading.time >= start,
@@ -131,6 +144,9 @@ async def compute_loss_trend(
     Returns list of {date, energy_input_kwh, energy_consumed_kwh, loss_pct} per interval.
     Uses TimescaleDB time_bucket for efficient grouping.
     """
+    start = _strip_tz(start)
+    end = _strip_tz(end)
+
     bucket_map = {"daily": "1 day", "weekly": "1 week", "monthly": "1 month"}
     bucket = bucket_map.get(interval, "1 day")
 
@@ -186,6 +202,9 @@ async def compute_loss_heatmap(
     Returns list of {dt_id, dt_name, lat, lng, loss_pct} for map visualization.
     Computes loss at each DT that has lat/lng coordinates.
     """
+    start = _strip_tz(start)
+    end = _strip_tz(end)
+
     sql = text("""
         SELECT
             t.dt_id,
