@@ -7,6 +7,8 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6380/0"
     API_PREFIX: str = "/api/v1"
 
+    ENERGY_ATLAS_API_KEY: str = ""
+
     model_config = {"env_prefix": "GRIDLENS_"}
 
 
