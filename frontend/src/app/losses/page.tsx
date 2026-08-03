@@ -206,7 +206,7 @@ export default function LossesPage() {
             <LineChart data={trend} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
               <XAxis
-                dataKey="timestamp"
+                dataKey="date"
                 tickFormatter={(v) =>
                   new Date(v).toLocaleDateString("en-IN", {
                     month: "short",

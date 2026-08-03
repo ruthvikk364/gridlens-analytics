@@ -197,7 +197,7 @@ export default function DashboardPage() {
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
               <XAxis
-                dataKey="timestamp"
+                dataKey="date"
                 tickFormatter={(v) =>
                   new Date(v).toLocaleDateString("en-IN", {
                     month: "short",
