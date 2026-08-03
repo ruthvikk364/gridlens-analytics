@@ -14,6 +14,11 @@ from app.reports.router import router as reports_router
 from app.forecast.router import router as forecast_router
 from app.energyatlas.router import router as grid_router
 from app.webhooks.router import router as webhooks_router
+from app.transformer_health.router import router as th_router
+from app.segmentation.router import router as seg_router
+from app.solar.router import router as solar_router
+from app.ev.router import router as ev_router
+from app.optimization.router import router as optimization_router
 
 app = FastAPI(title="GridLens", version="0.1.0")
 
@@ -35,6 +40,11 @@ app.include_router(reports_router, prefix=settings.API_PREFIX)
 app.include_router(forecast_router, prefix=settings.API_PREFIX)
 app.include_router(grid_router, prefix=settings.API_PREFIX)
 app.include_router(webhooks_router, prefix=settings.API_PREFIX)
+app.include_router(th_router, prefix=settings.API_PREFIX)
+app.include_router(seg_router, prefix=settings.API_PREFIX)
+app.include_router(solar_router, prefix=settings.API_PREFIX)
+app.include_router(ev_router, prefix=settings.API_PREFIX)
+app.include_router(optimization_router, prefix=settings.API_PREFIX)
 
 
 @app.get(f"{settings.API_PREFIX}/health")
