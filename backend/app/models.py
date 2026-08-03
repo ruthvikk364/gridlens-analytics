@@ -57,6 +57,24 @@ class ActionTaken(str, enum.Enum):
     DROPPED = "DROPPED"
 
 
+class UserRole(str, enum.Enum):
+    ADMIN = "ADMIN"
+    ANALYST = "ANALYST"
+    VIEWER = "VIEWER"
+
+
+class User(Base):
+    __tablename__ = "users"
+    user_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    email = Column(String(255), unique=True, nullable=False)
+    hashed_password = Column(String(255), nullable=False)
+    full_name = Column(String(255))
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.tenant_id"), nullable=False)
+    role = Column(Enum(UserRole), default=UserRole.VIEWER)
+    is_active = Column(Integer, default=1)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
 class Tenant(Base):
     __tablename__ = "tenants"
     tenant_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -138,6 +156,16 @@ class DataQualityLog(Base):
     issue_type = Column(Enum(IssueType), nullable=False)
     records_affected = Column(Integer, default=0)
     action_taken = Column(Enum(ActionTaken), nullable=False)
+
+
+class WebhookConfig(Base):
+    __tablename__ = "webhook_configs"
+    webhook_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.tenant_id"), nullable=False)
+    url = Column(String(500), nullable=False)
+    events = Column(JSONB, default=[])  # ["theft.high_confidence", "quality.meter_offline", "losses.spike"]
+    is_active = Column(Integer, default=1)
+    created_at = Column(DateTime, default=datetime.utcnow)
 
 
 class TheftFlag(Base):
