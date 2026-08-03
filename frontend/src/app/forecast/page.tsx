@@ -143,7 +143,7 @@ export default function ForecastPage() {
         />
         <KPICard
           title="Peak Forecast"
-          value={peakForecast != null ? `${peakForecast.toFixed(0)} kWh` : "—"}
+          value={peakForecast != null ? `${typeof peakForecast === "object" ? peakForecast.avg_demand_kwh?.toFixed(0) : String(peakForecast)} kWh` : "—"}
           subtitle={`Over next ${horizon} days`}
           color="amber"
           icon={<TrendingUp size={20} />}

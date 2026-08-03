@@ -52,10 +52,10 @@ async def run_detection(
     detections.extend(await _statistical(session, tenant_id, start, end))
     detections.extend(await _ml_anomaly(session, tenant_id, start, end))
 
-    # Deduplicate: if same meter flagged by multiple methods, keep highest confidence
-    seen: dict[str, TheftDetection] = {}
+    # Deduplicate: same meter + same method = keep highest confidence
+    seen: dict[tuple[str, str], TheftDetection] = {}
     for d in detections:
-        key = d.meter_id
+        key = (d.meter_id, d.detection_method)
         if key not in seen or d.confidence_score > seen[key].confidence_score:
             seen[key] = d
 
@@ -482,9 +482,9 @@ async def _ml_anomaly(
 
     detections: list[TheftDetection] = []
     for i, (score, md) in enumerate(zip(scores, meter_data)):
-        if score < -0.3:
-            # Map score to confidence: score -0.3 → 60, score -0.7 → 95
-            raw_conf = 60 + (abs(score) - 0.3) / 0.4 * 35
+        if score < -0.1:
+            # Map score to confidence: score -0.1 → 60, score -0.5 → 95
+            raw_conf = 60 + (abs(score) - 0.1) / 0.4 * 35
             confidence = int(min(95, max(60, raw_conf)))
 
             dt_name = await _get_dt_name(session, md["dt_id"])

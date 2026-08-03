@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { fetchAPI } from "@/lib/api";
 import KPICard from "@/components/KPICard";
 import { Cpu, ChevronDown, ChevronRight, AlertTriangle } from "lucide-react";
@@ -148,9 +148,8 @@ export default function TransformerHealthPage() {
                   const isOpen = expanded.has(key);
                   const bg = rowBg(dt.risk_level);
                   return (
-                    <>
+                    <Fragment key={key}>
                       <tr
-                        key={key}
                         className={`border-b border-slate-100 hover:brightness-95 cursor-pointer transition-colors ${bg}`}
                         onClick={() => toggleRow(key)}
                       >
@@ -211,7 +210,7 @@ export default function TransformerHealthPage() {
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })}
               </tbody>
