@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MeterReadings xmlns="http://iec.ch/TC57/2011/MeterReadings#">
+  <MeterReading>
+    <Meter><mRID>MTR001</mRID></Meter>
+    <IntervalBlocks>
+      <IntervalReading>
+        <timeStamp>2024-01-15T10:00:00Z</timeStamp>
+        <ReadingType ref="kWhImport"/>
+        <value>150.5</value>
+      </IntervalReading>
+      <IntervalReading>
+        <timeStamp>2024-01-15T10:00:00Z</timeStamp>
+        <ReadingType ref="voltageAvg"/>
+        <value>230.2</value>
+      </IntervalReading>
+      <IntervalReading>
+        <timeStamp>2024-01-15T10:03:00Z</timeStamp>
+        <ReadingType ref="kWhImport"/>
+        <value>150.8</value>
+      </IntervalReading>
+      <IntervalReading>
+        <timeStamp>2024-01-15T10:03:00Z</timeStamp>
+        <ReadingType ref="voltageAvg"/>
+        <value>229.8</value>
+      </IntervalReading>
+    </IntervalBlocks>
+  </MeterReading>
+  <MeterReading>
+    <Meter><mRID>MTR002</mRID></Meter>
+    <IntervalBlocks>
+      <IntervalReading>
+        <timeStamp>2024-01-15T10:00:00Z</timeStamp>
+        <ReadingType ref="kWhImport"/>
+        <value>200.1</value>
+      </IntervalReading>
+    </IntervalBlocks>
+  </MeterReading>
+</MeterReadings>
