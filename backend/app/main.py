@@ -6,12 +6,14 @@ from app.db import engine
 from app.ingest.router import router as ingest_router
 from app.quality.router import router as quality_router
 from app.meters.router import router as meters_router
+from app.losses.router import router as losses_router
 
 app = FastAPI(title="GridLens", version="0.1.0")
 
 app.include_router(ingest_router, prefix=settings.API_PREFIX)
 app.include_router(quality_router, prefix=settings.API_PREFIX)
 app.include_router(meters_router, prefix=settings.API_PREFIX)
+app.include_router(losses_router, prefix=settings.API_PREFIX)
 
 
 @app.get(f"{settings.API_PREFIX}/health")
